@@ -29,7 +29,7 @@ class TAKMapView extends WatchUi.MapTrackView {
     var markers = {};
     var distance = null;
     var session;
-    
+    private var _polyline = null;
 
     var screenHeight;
     var screenWidth;
@@ -119,14 +119,14 @@ class TAKMapView extends WatchUi.MapTrackView {
         );
 
         
-        var marker = new CustomMapMarker(location);
-
         // It's a type we don't support (yet)
-        if (TAKConst.icon.hasKey(type) == false) {
+        var iconId = TAKConst.iconFor(type);
+        if (iconId == null) {
             return;
         }
 
-        var icon = WatchUi.loadResource(TAKConst.icon.get(type));
+        var marker = new CustomMapMarker(location);
+        var icon = WatchUi.loadResource(iconId);
 
         marker.setIcon(icon, icon.getWidth()/2, icon.getHeight()/2);
         marker.setLabel(label);
@@ -136,6 +136,7 @@ class TAKMapView extends WatchUi.MapTrackView {
         
         if (uid.equals(vectorTarget)) {
             // Redraw vector if vector target was updated changed
+            vectorOwnPosition = null;
             drawVector(uid);
         }
  
@@ -153,7 +154,7 @@ class TAKMapView extends WatchUi.MapTrackView {
         var ownPosition = posInfo.position;
 
         // We are redrawing the vector to the same target to adjust for our position change
-        if (vectorTarget == uid && vectorOwnPosition != null) {
+        if (uid.equals(vectorTarget) && vectorOwnPosition != null) {
             var distDelta = calc_distance(ownPosition, vectorOwnPosition);
             if (distDelta < 20) {
                 return;
@@ -169,6 +170,7 @@ class TAKMapView extends WatchUi.MapTrackView {
         vectorOwnPosition = ownPosition;
         poly.addLocation(vectorOwnPosition);
         poly.addLocation(marker.getLocation());
+        _polyline = poly;
         setPolyline(poly);
 
         var metres = calc_distance(ownPosition, marker.getLocation());
@@ -193,8 +195,13 @@ class TAKMapView extends WatchUi.MapTrackView {
             var lat = coord.substring(0, sep);
             var lon = coord.substring(sep + 1, coord.length());
             poly.addLocation(new Position.Location({:latitude => lat.toDouble(), :longitude => lon.toDouble(), :format => :degrees}));
-        }   
-        
+        }
+
+        // A route replaces the vector, so stop position updates from redrawing it
+        vectorTarget = null;
+        vectorOwnPosition = null;
+        distance = null;
+        _polyline = poly;
         setPolyline(poly);
 
     }
@@ -204,20 +211,46 @@ class TAKMapView extends WatchUi.MapTrackView {
             return;
         }
 
+        if (markers.hasKey(uid) == false) {
+            return;
+        }
         markers.remove(uid);
+
+        if (uid.equals(vectorTarget)) {
+            vectorTarget = null;
+            vectorOwnPosition = null;
+            distance = null;
+            _polyline = null;
+        }
+
+        // setMapMarker() cannot express "no markers", so clear the map and redraw
+        WatchUi.MapTrackView.clear();
         if (markers.size() > 0) {
             setMapMarker(markers.values());
-        }  
-
+        }
+        if (_polyline != null) {
+            setPolyline(_polyline);
+        }
+        WatchUi.requestUpdate();
     }
 
     function clear() {
         WatchUi.MapTrackView.clear();
         distance = null;
         vectorTarget = null;
+        vectorOwnPosition = null;
+        _polyline = null;
         if (markers != null && markers.size() > 0) {
             setMapMarker(markers.values());
         }  
+    }
+
+    function saveRecording() {
+        if (session != null) {
+            session.stop();
+            session.save();
+            session = null;
+        }
     }
 
     function calc_distance(loc1, loc2) {

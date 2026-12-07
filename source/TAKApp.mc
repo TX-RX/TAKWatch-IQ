@@ -8,6 +8,7 @@ import Toybox.PersistedContent;
 import Toybox.Position;
 import Toybox.Lang;
 import Toybox.Timer;
+import Toybox.Time;
 
 var page = 0;
 var crashOnMessage = false;
@@ -18,6 +19,9 @@ var connectionValid = true;
 var statsSentTimestamp;
 
 var _hbtimer;
+
+// The plugin sends a heartbeat every 5 seconds; tolerate two delayed or lost ones
+const HEARTBEAT_TIMEOUT = 16;
 
 var VIBPROF_500ms = new Attention.VibeProfile(50, 500);
 var VIBPROF_200ms = new Attention.VibeProfile(50, 200);
@@ -81,7 +85,7 @@ class TAKWatch extends Application.AppBase {
 
     function checkHeartBeat() as Void {
 
-        if (connectionValid == true && (heartbeatTS == null || Time.now().value() - heartbeatTS > 6)) {
+        if (connectionValid == true && (heartbeatTS == null || Time.now().value() - heartbeatTS > HEARTBEAT_TIMEOUT)) {
             connectionValid = false;
             Toybox.Attention.vibrate(VIB_ERROR);
             WatchUi.pushView(new TAKMsgView("ATAK connection\nFAILED.", true), new TAKDataDelegate(), WatchUi.SLIDE_UP);
@@ -90,7 +94,7 @@ class TAKWatch extends Application.AppBase {
         
         if (connectionValid == false &&
          heartbeatTS != null && 
-         Time.now().value() - heartbeatTS < 6) {
+         Time.now().value() - heartbeatTS <= HEARTBEAT_TIMEOUT) {
             connectionValid = true;
             Toybox.Attention.vibrate(VIB);
             WatchUi.pushView(new TAKMsgView("ATAK connection\nOK.", false), new TAKDataDelegate(), WatchUi.SLIDE_UP);
@@ -149,6 +153,8 @@ class TAKWatch extends Application.AppBase {
 
     // onStop() is called when your application is exiting
     function onStop(state) {
+        // Do not lose a recorded track when the app is closed while recording
+        view.saveRecording();
     }
 
     // Return the initial view of your application here

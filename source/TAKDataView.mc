@@ -11,8 +11,15 @@ class TAKDataView extends WatchUi.View {
 
     function initialize() {
         View.initialize();
-        timer = new Timer.Timer();
-        timer.start(self.method(:onTimer), 200, true);
+    }
+
+    // The timer runs only while the view is visible. It must be restarted here,
+    // or the clock and heading freeze after a popup has covered this view.
+    function onShow() {
+        if (timer == null) {
+            timer = new Timer.Timer();
+            timer.start(self.method(:onTimer), 200, true);
+        }
     }
 
     function onHide(){
@@ -37,8 +44,11 @@ class TAKDataView extends WatchUi.View {
         var stats = System.getSystemStats();
         if (stats != null) {
             var pwr = stats.battery;
-            var days = stats.batteryInDays;
-            var batt = Lang.format( "BAT $1$% ($2$d)", [ pwr.format( "%2d" ), days.format( "%.0d" ) ] );
+            var batt = Lang.format( "BAT $1$%", [ pwr.format( "%2d" ) ] );
+            // Not every watch reports the remaining days
+            if (stats has :batteryInDays && stats.batteryInDays != null) {
+                batt = Lang.format( "$1$ ($2$d)", [ batt, stats.batteryInDays.format( "%.0f" ) ] );
+            }
             dc.drawText(screenWidth / 2, screenHeight - 100 ,  Graphics.FONT_XTINY, batt, Graphics.TEXT_JUSTIFY_CENTER);
         }
 

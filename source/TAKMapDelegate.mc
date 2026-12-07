@@ -144,6 +144,7 @@ class TAKMapDelegate extends WatchUi.BehaviorDelegate
         customMenu.addItem(new WatchUi.MenuItem(recLabel, null, :record, null));
         customMenu.addItem(new WatchUi.MenuItem("Refresh", null, :refresh, null));
         customMenu.addItem(new WatchUi.MenuItem("Settings", null, :settings, null));
+        customMenu.addItem(new WatchUi.MenuItem("About", null, :about, null));
         WatchUi.pushView(customMenu, new $.OptionsMenuDelegate(view), WatchUi.SLIDE_UP);
         return true;
     }
@@ -221,6 +222,8 @@ class OptionsMenuDelegate extends WatchUi.Menu2InputDelegate {
             showMarkersMenu();
         } else if (id == :settings) {
             showSettingsMenu();
+        } else if (id == :about) {
+            showAboutMenu();
         } else if (id == :refresh) {
             Application.getApp().sync();
             WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
@@ -247,9 +250,7 @@ class OptionsMenuDelegate extends WatchUi.Menu2InputDelegate {
                 WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
                 WatchUi.pushView(new TAKMsgView("Recording track.", false), new TAKDataDelegate(), WatchUi.SLIDE_UP);
             } else {
-                view.session.stop();
-                view.session.save();
-                view.session = null; 
+                view.saveRecording();
                 WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
                 WatchUi.pushView(new TAKMsgView("Track saved.", false), new TAKDataDelegate(), WatchUi.SLIDE_UP);
             }
@@ -272,6 +273,12 @@ class OptionsMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     private function showMarkersMenu() {
+        // A menu without items cannot be displayed
+        if (view.markers.size() == 0) {
+            WatchUi.pushView(new TAKMsgView("No markers.", true), new TAKDataDelegate(), WatchUi.SLIDE_UP);
+            return;
+        }
+
         var customMenu = new WatchUi.Menu2({:title=>"Select marker"});
      
         for (var i = 0; i < view.markers.size(); i++ ) {
@@ -281,6 +288,15 @@ class OptionsMenuDelegate extends WatchUi.Menu2InputDelegate {
         }
                 
         WatchUi.pushView(customMenu, new $.MarkerMenuDelegate(view), WatchUi.SLIDE_UP);
+    }
+
+    // Attribution: this is a fork of TDF-PL/TAKWatch-IQ
+    private function showAboutMenu() {
+        var about = new WatchUi.Menu2({:title=>"About"});
+        about.addItem(new WatchUi.MenuItem("Version", WatchUi.loadResource(Rez.Strings.version), :version, null));
+        about.addItem(new WatchUi.MenuItem("Maintained fork", "github.com/TX-RX", :fork, null));
+        about.addItem(new WatchUi.MenuItem("Original author", "github.com/TDF-PL", :original, null));
+        WatchUi.pushView(about, new WatchUi.Menu2InputDelegate(), WatchUi.SLIDE_UP);
     }
 
     private function showSettingsMenu() {
@@ -363,7 +379,11 @@ class MarkerDelegate extends WatchUi.Menu2InputDelegate {
             }
         } else if (id == :save) {
             var marker = view.markers.get(uid);
-            Toybox.PersistedContent.saveWaypoint(marker.getLocation(), marker.getLabel());
+            // The marker may have been removed while the menu was open
+            if (marker != null) {
+                Toybox.PersistedContent.saveWaypoint(marker.getLocation(), {:name => marker.getLabel()});
+                WatchUi.pushView(new TAKMsgView("Waypoint saved.", false), new TAKDataDelegate(), WatchUi.SLIDE_UP);
+            }
         } else if (id == :show) {
             view.showMarker(uid);
         }

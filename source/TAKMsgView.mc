@@ -16,8 +16,15 @@ class TAKMsgView extends WatchUi.View {
         if (error) {
             cnt = 10;
         }
-        timer = new Timer.Timer();
-        timer.start(self.method(:onTimer), 1000, true);
+    }
+
+    // Restart the countdown whenever the popup is shown again, otherwise a popup
+    // that was covered by a menu never closes.
+    function onShow() {
+        if (timer == null) {
+            timer = new Timer.Timer();
+            timer.start(self.method(:onTimer), 1000, true);
+        }
     }
 
     function onHide(){

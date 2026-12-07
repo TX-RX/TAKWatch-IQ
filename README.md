@@ -2,8 +2,12 @@
 
 <img src="https://raw.githubusercontent.com/TDF-PL/TAKWatch-IQ/main/images/screenshot-2.jpeg" width="200" height="200">
 
+> **Maintained fork.** TAKWatch was created by [TDF-PL](https://github.com/TDF-PL/TAKWatch-IQ), whose listing and releases are no longer available.
+> This fork, [TX-RX/TAKWatch-IQ](https://github.com/TX-RX/TAKWatch-IQ), continues its maintenance under the same GPL-3.0 license.
+> The ATAK plugin it needs is maintained at [TX-RX/TAKWatch](https://github.com/TX-RX/TAKWatch).
+
 ## Description
-TAKWatch is an ATAK plugin that communicates with Garmin devices running TAKWatch-IQ (https://github.com/TDF-PL/TAKWatch-IQ) application.
+TAKWatch is an ATAK plugin that communicates with Garmin devices running TAKWatch-IQ (https://github.com/TX-RX/TAKWatch-IQ) application.
 
 ## Features
 - Sending heart rate to ATAK
@@ -16,27 +20,31 @@ TAKWatch is an ATAK plugin that communicates with Garmin devices running TAKWatc
 - Triggering ATAK wipe from watch (when BACK button pressed 5 times rapidly)
 
 ## Equipment supported
-- epix™ (Gen 2) / quatix® 7 Sapphire
-- epix™ Pro (Gen 2) 42mm
-- epix™ Pro (Gen 2) 47mm
-- epix™ Pro (Gen 2) 51mm
-- Forerunner® 945 LTE
-- Forerunner® 945
-- Forerunner® 955 / Solar
-- Forerunner® 965
-- fēnix® 5 Plus
-- fēnix® 5S Plus
-- fēnix® 5X / tactix® Charlie
-- fēnix® 5X Plus
-- fēnix® 6 Pro / 6 Sapphire / 6 Pro Solar / 6 Pro Dual Power / quatix® 6
-- fēnix® 6S Pro / 6S Sapphire / 6S Pro Solar / 6S Pro Dual Power
-- fēnix® 6X Pro / 6X Sapphire / 6X Pro Solar / tactix® Delta Sapphire / Delta Solar / Delta Solar - Ballistics Edition / quatix® 6X / 6X Solar / 6X Dual Power
-- fēnix® 7 / quatix® 7
-- fēnix® 7 Pro
-- fēnix® 7S Pro
-- fēnix® 7S
-- fēnix® 7X / tactix® 7 / quatix® 7X Solar / Enduro™ 2
-- fēnix® 7X Pro
+Only watches with on-device maps (Connect IQ `MapTrackView`) can run the app.
+
+- fēnix® 5 Plus / 5S Plus / 5X Plus / 5X, tactix® Charlie
+- fēnix® 6 Pro / 6S Pro / 6X Pro and Sapphire/Solar variants, quatix® 6, tactix® Delta
+- fēnix® 7 / 7S / 7X and Pro variants, tactix® 7, quatix® 7, Enduro™ 2
+- fēnix® 8 / 8 Solar / 8 Pro, tactix® 8 (including Solar 51mm), quatix® 8, fēnix® E
+- fēnix® 9 / 9 Pro / 9 Pro Solar
+- epix™ (Gen 2) and epix™ Pro (Gen 2), tactix® 7 AMOLED
+- Enduro™ 3 and 4
+- Forerunner® 945 / 945 LTE / 955 / 965 / 970
+- MARQ® (Gen 1, Gen 2 and Gen 3)
+
+Not supported: Instinct® (all models), fēnix® 6 and 6S without maps, because they cannot display a map.
+
+## Troubleshooting
+- "ATAK connection FAILED": check that the watch is connected in Garmin Connect and that ATAK is running with the TAKWatch plugin loaded. A VPN on the phone has been reported to block the connection; try disabling it or excluding Garmin Connect from it.
+
+## Building
+Install the Connect IQ SDK (tested with 9.3.0) and download the devices you want, then:
+
+```
+monkeyc -f monkey.jungle -d fenix7 -y developer_key.der -o TAKWatch.prg
+```
+
+Add `--unit-test` to build the tests in `source/TAKTests.mc`, and run them in the simulator with `monkeydo TAKWatch.prg fenix7 -t`.
 
 ## Screenshots
 
